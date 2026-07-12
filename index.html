@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,7 +21,8 @@ body{
   font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
   background:radial-gradient(1300px 900px at 50% -15%, var(--bg1), var(--bg2) 65%);
   display:flex; flex-direction:column; align-items:center;
-  padding:10px 12px 24px; user-select:none;
+  padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+  user-select:none;
   touch-action:manipulation; -webkit-tap-highlight-color:transparent;
   -webkit-user-select:none;
 }
@@ -54,8 +55,9 @@ button.primary:hover{filter:brightness(1.1)}
 .pulse{animation:pu 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; cursor:pointer}
 @keyframes pu{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.22);opacity:.55}}
 .destG{cursor:pointer}
+.chipRow{position:absolute; inset:0; pointer-events:none}
 .chip{
-  position:absolute; display:flex; align-items:center; gap:8px;
+  position:absolute; pointer-events:auto; display:flex; align-items:center; gap:8px;
   background:rgba(12,16,26,.82); border:1px solid rgba(255,255,255,.12);
   border-radius:12px; padding:6px 12px; font-size:13px; backdrop-filter:blur(4px);
   transition:.3s;
@@ -100,6 +102,26 @@ button.primary:hover{filter:brightness(1.1)}
 #winText{font-size:22px; text-align:center; margin:6px 0 4px}
 #winSub{text-align:center; color:var(--muted); margin-bottom:16px}
 [hidden]{display:none !important}
+@media (max-width:640px){
+  h1{font-size:20px; letter-spacing:3px}
+  h1 span{display:none}
+  header{padding:2px 0 6px}
+  button{padding:6px 11px; font-size:13px; border-radius:8px}
+  #status{min-height:36px; margin-bottom:2px}
+  #statusMain{font-size:14px}
+  #logLine{font-size:12px}
+  #boardWrap{width:min(96vw,58vh); display:flex; flex-direction:column}
+  .chipRow{position:static; inset:auto; display:flex; justify-content:space-between; gap:8px; margin:5px 2px; pointer-events:auto}
+  .chip{position:static; padding:4px 10px; font-size:12px; border-radius:9px; gap:6px}
+  .chip .role{display:none}
+  .chip .dot{width:9px; height:9px}
+  #handWrap{margin-top:8px; min-height:104px; gap:8px}
+  #hand{gap:9px}
+  .card{width:56px; height:80px; border-radius:8px}
+  .card .big{font-size:29px}
+  .card .tl{font-size:13px}
+  .panel{padding:20px 18px}
+}
 </style>
 </head>
 <body>
@@ -115,11 +137,15 @@ button.primary:hover{filter:brightness(1.1)}
 <div id="status"><div id="statusMain"></div><div id="logLine"></div></div>
 
 <div id="boardWrap">
+  <div class="chipRow">
+    <div class="chip" id="chip1"><span class="dot" style="background:var(--c1)"></span><span>Rashid</span><span class="role">· Red</span><span class="cnt"></span></div>
+    <div class="chip" id="chip2"><span class="dot" style="background:var(--c2)"></span><span>Omar</span><span class="role">· Partner</span><span class="cnt"></span></div>
+  </div>
   <svg id="board" viewBox="0 0 940 940" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div class="chip" id="chip0"><span class="dot" style="background:var(--c0)"></span><span>You</span><span class="role">· Blue</span><span class="cnt"></span></div>
-  <div class="chip" id="chip1"><span class="dot" style="background:var(--c1)"></span><span>Rashid</span><span class="role">· Red</span><span class="cnt"></span></div>
-  <div class="chip" id="chip2"><span class="dot" style="background:var(--c2)"></span><span>Omar</span><span class="role">· Partner</span><span class="cnt"></span></div>
-  <div class="chip" id="chip3"><span class="dot" style="background:var(--c3)"></span><span>Fahad</span><span class="role">· Yellow</span><span class="cnt"></span></div>
+  <div class="chipRow">
+    <div class="chip" id="chip0"><span class="dot" style="background:var(--c0)"></span><span>You</span><span class="role">· Blue</span><span class="cnt"></span></div>
+    <div class="chip" id="chip3"><span class="dot" style="background:var(--c3)"></span><span>Fahad</span><span class="role">· Yellow</span><span class="cnt"></span></div>
+  </div>
 </div>
 
 <div id="handWrap">
