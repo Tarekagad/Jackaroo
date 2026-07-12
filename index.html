@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jackaroo">
+<meta name="theme-color" content="#0a0e16">
+<title>Jackaroo</title>
+<style>
+:root{
+  --bg1:#1c2436; --bg2:#0a0e16; --ink:#ece7da; --muted:#9aa3b5;
+  --c0:#3b82f6; --c1:#ef4444; --c2:#22c55e; --c3:#eab308;
+  --gold:#d8b25c;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  background:radial-gradient(1300px 900px at 50% -15%, var(--bg1), var(--bg2) 65%);
+  display:flex; flex-direction:column; align-items:center;
+  padding:10px 12px 24px; user-select:none;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;
+}
+header{
+  width:min(96vw,760px); display:flex; align-items:center; justify-content:space-between;
+  padding:4px 2px 8px;
+}
+h1{
+  margin:0; font-family:Georgia,'Times New Roman',serif; font-weight:600;
+  font-size:30px; letter-spacing:6px; color:var(--gold);
+  text-shadow:0 2px 12px rgba(216,178,92,.25);
+}
+h1 span{color:var(--muted); font-size:13px; letter-spacing:2px; margin-left:10px; font-family:"Segoe UI",sans-serif}
+.btns{display:flex; gap:8px}
+button{
+  background:rgba(255,255,255,.06); color:var(--ink); border:1px solid rgba(255,255,255,.14);
+  padding:8px 16px; border-radius:10px; font-size:14px; cursor:pointer; transition:.2s;
+}
+button:hover{background:rgba(255,255,255,.13)}
+button.primary{background:linear-gradient(180deg,#c9a44e,#a8842f); color:#1c1608; border:none; font-weight:600}
+button.primary:hover{filter:brightness(1.1)}
+#status{
+  width:min(96vw,760px); text-align:center; min-height:44px; margin-bottom:4px;
+}
+#statusMain{font-size:16px; font-weight:600}
+#logLine{font-size:13px; color:var(--muted); min-height:18px; margin-top:2px}
+#boardWrap{position:relative; width:min(92vw,74vh,640px)}
+#board{width:100%; display:block; filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+.marble{transition:transform .5s cubic-bezier(.4,.1,.3,1)}
+.pulse{animation:pu 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; cursor:pointer}
+@keyframes pu{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.22);opacity:.55}}
+.destG{cursor:pointer}
+.chip{
+  position:absolute; display:flex; align-items:center; gap:8px;
+  background:rgba(12,16,26,.82); border:1px solid rgba(255,255,255,.12);
+  border-radius:12px; padding:6px 12px; font-size:13px; backdrop-filter:blur(4px);
+  transition:.3s;
+}
+.chip .dot{width:11px;height:11px;border-radius:50%}
+.chip .cnt{color:var(--muted); font-size:12px}
+.chip.active{border-color:var(--gold); box-shadow:0 0 14px rgba(216,178,92,.4)}
+.chip .role{color:var(--muted);font-size:11px}
+#chip0{left:8px; bottom:8px} #chip1{left:8px; top:8px}
+#chip2{right:8px; top:8px} #chip3{right:8px; bottom:8px}
+#handWrap{margin-top:14px; display:flex; flex-direction:column; align-items:center; gap:10px; min-height:130px}
+#hand{display:flex; gap:12px}
+.card{
+  width:62px; height:88px; border-radius:9px; background:linear-gradient(160deg,#fdfbf4,#e9e4d4);
+  color:#1d1d22; position:relative; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.45);
+  transition:transform .18s, box-shadow .18s; border:2px solid transparent; flex-shrink:0;
+}
+.card:hover{transform:translateY(-6px)}
+.card.sel{transform:translateY(-12px); border-color:var(--gold); box-shadow:0 0 18px rgba(216,178,92,.55)}
+.card.dead{opacity:.4}
+.card.dead:hover{transform:none}
+.card .tl{position:absolute; top:5px; left:7px; font-size:15px; font-weight:700; line-height:1.05; text-align:center}
+.card .big{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:34px; padding-top:8px}
+.card.red{color:#c0392b}
+.card .pdot{position:absolute; bottom:5px; right:7px; width:7px; height:7px; border-radius:50%; background:#2eac5f}
+#burnBtn{display:none}
+.overlay{
+  position:fixed; inset:0; background:rgba(5,8,14,.8); display:flex; align-items:center; justify-content:center;
+  z-index:50; backdrop-filter:blur(3px);
+}
+.panel{
+  background:linear-gradient(180deg,#1d2536,#131a29); border:1px solid rgba(216,178,92,.35);
+  border-radius:18px; padding:28px 34px; max-width:min(92vw,520px); max-height:84vh; overflow:auto;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+.panel h2{font-family:Georgia,serif; color:var(--gold); letter-spacing:3px; margin:0 0 12px}
+.panel p, .panel li{font-size:14px; line-height:1.55; color:#d5d2c6}
+.panel table{border-collapse:collapse; width:100%; font-size:13.5px}
+.panel td{padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top}
+.panel td:first-child{font-weight:700; white-space:nowrap; color:var(--gold)}
+.panel .close{margin-top:18px; text-align:center}
+#winText{font-size:22px; text-align:center; margin:6px 0 4px}
+#winSub{text-align:center; color:var(--muted); margin-bottom:16px}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<header>
+  <h1>JACKAROO<span>2 v 2 · you &amp; Omar</span></h1>
+  <div class="btns">
+    <button id="sndBtn" title="Toggle sound">🔊</button>
+    <button id="rulesBtn">Rules</button>
+    <button id="newBtn" class="primary">New Game</button>
+  </div>
+</header>
+
+<div id="status"><div id="statusMain"></div><div id="logLine"></div></div>
+
+<div id="boardWrap">
+  <svg id="board" viewBox="0 0 940 940" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="chip" id="chip0"><span class="dot" style="background:var(--c0)"></span><span>You</span><span class="role">· Blue</span><span class="cnt"></span></div>
+  <div class="chip" id="chip1"><span class="dot" style="background:var(--c1)"></span><span>Rashid</span><span class="role">· Red</span><span class="cnt"></span></div>
+  <div class="chip" id="chip2"><span class="dot" style="background:var(--c2)"></span><span>Omar</span><span class="role">· Partner</span><span class="cnt"></span></div>
+  <div class="chip" id="chip3"><span class="dot" style="background:var(--c3)"></span><span>Fahad</span><span class="role">· Yellow</span><span class="cnt"></span></div>
+</div>
+
+<div id="handWrap">
+  <div id="hand"></div>
+  <button id="burnBtn">Discard selected card (no moves)</button>
+</div>
+
+<div class="overlay" id="rulesModal" hidden>
+  <div class="panel">
+    <h2>HOW TO PLAY</h2>
+    <p>Get all 8 of your team's marbles (yours + Omar's, sitting across from you) into the home lanes before Rashid &amp; Fahad. Play a card each turn to move; landing exactly on another marble sends it back to its base. A marble that just came out is safe on its start circle. If you finish all four of your marbles, your cards move Omar's marbles.</p>
+    <table>
+      <tr><td>A</td><td>Come out of base, or move 1 or 11</td></tr>
+      <tr><td>K</td><td>Come out of base, or move 13</td></tr>
+      <tr><td>Q</td><td>Move 12</td></tr>
+      <tr><td>J</td><td>Swap one of your marbles with any other marble on the track</td></tr>
+      <tr><td>10–8, 6</td><td>Move that many steps</td></tr>
+      <tr><td>7</td><td>Move 7 — or split it between two of your marbles</td></tr>
+      <tr><td>5</td><td>Move any marble on the track (yours or anyone's) 5 forward</td></tr>
+      <tr><td>4</td><td>Move backward 4 — going back past your start is a shortcut home!</td></tr>
+      <tr><td>3, 2</td><td>Move that many steps</td></tr>
+    </table>
+    <p>If none of your cards can move, you discard one. To enter home you need an exact count, and you can't jump over marbles inside the home lane.</p>
+    <div class="close"><button class="primary" onclick="document.getElementById('rulesModal').hidden=true">Got it</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="winModal" hidden>
+  <div class="panel">
+    <h2 style="text-align:center">GAME OVER</h2>
+    <div id="winText"></div>
+    <div id="winSub"></div>
+    <div class="close"><button class="primary" id="againBtn">Play Again</button></div>
+  </div>
+</div>
+
+<script>
+/*LOGIC-START*/
+const N=68, HOME_TOP=71, START=[0,17,34,51], TEAM=[0,1,0,1];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUITS=['♠','♥','♦','♣'];
+const BURN_ORDER=['2','3','8','9','6','10','Q','4','5','7','J','K','A'];
+
+function buildDeck(){const d=[];let id=0;for(const s of SUITS)for(const r of RANKS)d.push({id:id++,r,s});return d;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function newGame(){
+  const st={
+    players:[0,1,2,3].map(()=>({marbles:[0,1,2,3].map(()=>({loc:'base',p:-1})),hand:[]})),
+    deck:shuffle(buildDeck()), discard:[], turn:Math.floor(Math.random()*4), round:0
+  };
+  deal(st); return st;
+}
+function deal(st){
+  if(st.deck.length<16){st.deck=shuffle(st.deck.concat(st.discard));st.discard=[];}
+  for(let k=0;k<4;k++)for(let pi=0;pi<4;pi++)st.players[pi].hand.push(st.deck.pop());
+  st.round++;
+}
+const absCell=(pi,p)=>(START[pi]+p)%N;
+function occupantAt(P,cell){
+  for(let pi=0;pi<4;pi++)for(let mi=0;mi<4;mi++){
+    const m=P[pi].marbles[mi];
+    if(m.loc==='track'&&absCell(pi,m.p)===cell)return{pi,mi};
+  }
+  return null;
+}
+const isFreshSafe=(P,o)=>!!o&&P[o.pi].marbles[o.mi].p===0;
+function destCheck(P,owner,cell){
+  const o=occupantAt(P,cell);
+  if(!o)return{ok:true,kill:null};
+  if(o.pi===owner)return{ok:false};
+  if(isFreshSafe(P,o))return{ok:false};
+  return{ok:true,kill:o};
+}
+function fwdMove(P,tp,mi,steps){
+  const m=P[tp].marbles[mi];
+  if(m.loc==='base')return null;
+  const np=m.p+steps;
+  if(np>HOME_TOP)return null;
+  if(np>=N){ // ends in home lane
+    for(let hp=Math.max(m.p+1,N);hp<=np;hp++){
+      if(P[tp].marbles.some((mm,j)=>j!==mi&&mm.loc==='home'&&mm.p===hp))return null;
+    }
+    return{type:'move',tp,mi,np,steps,kill:null};
+  }
+  const dc=destCheck(P,tp,absCell(tp,np));
+  if(!dc.ok)return null;
+  return{type:'move',tp,mi,np,steps,kill:dc.kill||null};
+}
+function backMove(P,tp,mi){
+  const m=P[tp].marbles[mi];
+  if(m.loc!=='track')return null;
+  const np=(m.p-4+N)%N;
+  const dc=destCheck(P,tp,absCell(tp,np));
+  if(!dc.ok)return null;
+  return{type:'move',tp,mi,np,steps:-4,kill:dc.kill||null};
+}
+function exitMove(P,tp){
+  let mi=-1;
+  for(let i=0;i<4;i++)if(P[tp].marbles[i].loc==='base'){mi=i;break;}
+  if(mi<0)return null;
+  const o=occupantAt(P,START[tp]);
+  if(o&&o.pi===tp)return null;
+  return{type:'exit',tp,mi,kill:o||null};
+}
+function fiveOtherMove(P,tp,opi,omi){
+  const m=P[opi].marbles[omi];
+  if(m.loc!=='track'||m.p===0)return null;
+  const np=(m.p+5)%N;
+  const dc=destCheck(P,opi,absCell(opi,np));
+  if(!dc.ok)return null;
+  return{type:'fiveOther',opi,omi,np,kill:dc.kill||null};
+}
+function swapMake(P,tp,mi,opi,omi){
+  const a1=absCell(tp,P[tp].marbles[mi].p), a2=absCell(opi,P[opi].marbles[omi].p);
+  return{type:'swap',tp,mi,opi,omi,np1:(a2-START[tp]+N)%N,np2:(a1-START[opi]+N)%N};
+}
+function applyMoveCore(P,mv){
+  const kill=k=>{if(!k)return;const m=P[k.pi].marbles[k.mi];m.loc='base';m.p=-1;};
+  switch(mv.type){
+    case 'exit':{kill(mv.kill);const m=P[mv.tp].marbles[mv.mi];m.loc='track';m.p=0;break;}
+    case 'move':{kill(mv.kill);const m=P[mv.tp].marbles[mv.mi];m.p=mv.np;m.loc=mv.np>=N?'home':'track';break;}
+    case 'fiveOther':{kill(mv.kill);P[mv.opi].marbles[mv.omi].p=mv.np;break;}
+    case 'swap':{P[mv.tp].marbles[mv.mi].p=mv.np1;P[mv.opi].marbles[mv.omi].p=mv.np2;break;}
+    case 'seven':{applyMoveCore(P,mv.first);applyMoveCore(P,mv.second);break;}
+  }
+}
+function sevenSplits(P,tp){
+  const res=[];
+  for(let s=1;s<=6;s++)for(let a=0;a<4;a++){
+    const f=fwdMove(P,tp,a,s);
+    if(!f)continue;
+    const C=JSON.parse(JSON.stringify(P));
+    applyMoveCore(C,f);
+    for(let b=0;b<4;b++){
+      if(b===a)continue;
+      const g=fwdMove(C,tp,b,7-s);
+      if(g)res.push({type:'seven',tp,first:f,second:g});
+    }
+  }
+  return res;
+}
+function targetOf(st,pi){
+  return st.players[pi].marbles.every(m=>m.loc==='home')?(pi+2)%4:pi;
+}
+function genMoves(st,pi,card){
+  const P=st.players, tp=targetOf(st,pi), res=[];
+  const fwd=n=>{for(let mi=0;mi<4;mi++){const mv=fwdMove(P,tp,mi,n);if(mv)res.push(mv);}};
+  switch(card.r){
+    case 'A':{const e=exitMove(P,tp);if(e)res.push(e);fwd(1);fwd(11);break;}
+    case 'K':{const e=exitMove(P,tp);if(e)res.push(e);fwd(13);break;}
+    case 'Q':fwd(12);break;
+    case 'J':{
+      for(let mi=0;mi<4;mi++){
+        const m=P[tp].marbles[mi];
+        if(m.loc!=='track')continue;
+        for(let opi=0;opi<4;opi++){
+          if(opi===tp)continue;
+          for(let omi=0;omi<4;omi++){
+            const o=P[opi].marbles[omi];
+            if(o.loc!=='track'||o.p===0)continue;
+            res.push(swapMake(P,tp,mi,opi,omi));
+          }
+        }
+      }
+      break;
+    }
+    case '10':fwd(10);break;
+    case '9':fwd(9);break;
+    case '8':fwd(8);break;
+    case '7':{fwd(7);res.push(...sevenSplits(P,tp));break;}
+    case '6':fwd(6);break;
+    case '5':{
+      fwd(5);
+      for(let opi=0;opi<4;opi++){
+        if(opi===tp)continue;
+        for(let omi=0;omi<4;omi++){
+          const mv=fiveOtherMove(P,tp,opi,omi);
+          if(mv)res.push(mv);
+        }
+      }
+      break;
+    }
+    case '4':{for(let mi=0;mi<4;mi++){const mv=backMove(P,tp,mi);if(mv)res.push(mv);}break;}
+    case '3':fwd(3);break;
+    case '2':fwd(2);break;
+  }
+  return res;
+}
+function playCard(st,pi,ci,mv){
+  const card=st.players[pi].hand.splice(ci,1)[0];
+  st.discard.push(card);
+  applyMoveCore(st.players,mv);
+  return card;
+}
+function burnCard(st,pi,ci){
+  st.discard.push(st.players[pi].hand.splice(ci,1)[0]);
+}
+function advanceTurn(st){
+  st.turn=(st.turn+1)%4;
+  if(st.players.every(p=>p.hand.length===0))deal(st);
+}
+function winnerTeam(st){
+  for(const t of[0,1]){
+    let ok=true;
+    for(let pi=0;pi<4;pi++)if(TEAM[pi]===t&&!st.players[pi].marbles.every(m=>m.loc==='home'))ok=false;
+    if(ok)return t;
+  }
+  return null;
+}
+function subScore(P,pi,mv){
+  let s=0;
+  const killVal=k=>{
+    if(!k)return 0;
+    const vp=P[k.pi].marbles[k.mi].p;
+    return TEAM[k.pi]!==TEAM[pi]?65+vp*0.6:-140;
+  };
+  if(mv.type==='exit')return 48+killVal(mv.kill);
+  if(mv.type==='swap'){
+    const gain=mv.np1-P[mv.tp].marbles[mv.mi].p;
+    const loss=P[mv.opi].marbles[mv.omi].p-mv.np2;
+    return gain*1.1+(TEAM[mv.opi]!==TEAM[pi]?loss*0.7:-Math.abs(loss)*0.9);
+  }
+  if(mv.type==='fiveOther'){
+    const m=P[mv.opi].marbles[mv.omi];
+    const en=TEAM[mv.opi]!==TEAM[pi], wrap=m.p+5>N-1;
+    if(en)return killVal(mv.kill)+(wrap?45:-14);
+    return 7+killVal(mv.kill)+(wrap?-45:0);
+  }
+  if(mv.type==='move'){
+    const m=P[mv.tp].marbles[mv.mi];
+    if(m.p>=N)return 5+(mv.np-N); // shuffling inside home
+    if(mv.np>=N)return 92+(mv.np-N)*3+killVal(mv.kill);
+    if(mv.steps===-4)return (m.p<=3?44:-4)+killVal(mv.kill);
+    return mv.steps*1.15+mv.np*0.15+killVal(mv.kill);
+  }
+  return 0;
+}
+function moveScore(st,pi,mv){
+  const P=st.players;
+  if(mv.type==='seven')return subScore(P,pi,mv.first)+subScore(P,pi,mv.second)+Math.random()*2;
+  return subScore(P,pi,mv)+Math.random()*2;
+}
+function chooseAI(st,pi){
+  const hand=st.players[pi].hand;
+  let best=null;
+  for(let ci=0;ci<hand.length;ci++){
+    for(const mv of genMoves(st,pi,hand[ci])){
+      const sc=moveScore(st,pi,mv);
+      if(!best||sc>best.sc)best={ci,mv,sc};
+    }
+  }
+  if(best)return best;
+  // burn least useful card
+  for(const r of BURN_ORDER){
+    const ci=hand.findIndex(c=>c.r===r);
+    if(ci>=0)return{burn:ci};
+  }
+  return{burn:0};
+}
+/*LOGIC-END*/
+
+// ============================== SFX ==============================
+const SFX=(()=>{
+  let ctx=null,on=true;
+  const ac=()=>{
+    if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+    if(ctx&&ctx.state==='suspended')ctx.resume();
+    return ctx;
+  };
+  function tone(f0,f1,dur,type,vol,when){
+    const c=ac();if(!c||!on)return;
+    const t=c.currentTime+(when||0);
+    const o=c.createOscillator(),g=c.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);
+    g.gain.setValueAtTime(vol||.15,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(c.destination);
+    o.start(t);o.stop(t+dur+.02);
+  }
+  function noise(dur,vol,when,fc){
+    const c=ac();if(!c||!on)return;
+    const t=c.currentTime+(when||0);
+    const n=Math.floor(c.sampleRate*dur),buf=c.createBuffer(1,n,c.sampleRate),ch=buf.getChannelData(0);
+    for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
+    const src=c.createBufferSource();src.buffer=buf;
+    const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=fc||800;
+    const g=c.createGain();g.gain.value=vol||.2;
+    src.connect(f).connect(g).connect(c.destination);src.start(t);
+  }
+  return{
+    setOn(v){on=v;},isOn:()=>on,
+    tick(){tone(1300,1100,.05,'square',.05);},                                   // card select
+    move(){tone(260,140,.09,'sine',.22);noise(.05,.08,0,1500);},                 // marble thock
+    exit(){tone(330,330,.08,'triangle',.15);tone(495,495,.1,'triangle',.15,.09);}, // out of base
+    kill(){tone(600,70,.32,'sawtooth',.16);noise(.18,.3,.32,500);tone(120,50,.2,'sine',.3,.32);}, // capture!
+    home(){[523,659,784].forEach((f,i)=>tone(f,f,.14,'triangle',.16,i*.09));},   // reached home
+    swap(){tone(700,500,.08,'square',.09);tone(500,700,.08,'square',.09,.1);},   // jack swap
+    burn(){noise(.25,.12,0,900);},                                               // discard
+    turn(){tone(660,660,.1,'sine',.1);tone(880,880,.14,'sine',.1,.11);},         // your turn
+    win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,f,.24,'triangle',.18,i*.13));},
+    lose(){[400,340,280,220].forEach((f,i)=>tone(f,f*.9,.3,'sine',.15,i*.18));}
+  };
+})();
+function sfxForMove(mv){
+  const killed=mv.type==='seven'?(mv.first.kill||mv.second.kill):mv.kill;
+  const home=mv.type==='seven'?(mv.first.np>=N||mv.second.np>=N):(mv.type==='move'&&mv.np>=N);
+  if(killed)SFX.kill();
+  else if(home)SFX.home();
+  else if(mv.type==='exit')SFX.exit();
+  else if(mv.type==='swap')SFX.swap();
+  else SFX.move();
+}
+
+// ============================== UI ==============================
+const SVGNS='http://www.w3.org/2000/svg';
+const Cx=470,Cy=470,R=330;
+const names=['You','Rashid','Omar','Fahad'];
+const colors=['#3b82f6','#ef4444','#22c55e','#eab308'];
+const colD=['#1e40af','#991b1b','#166534','#854d0e'];
+const board=document.getElementById('board');
+const statusMain=document.getElementById('statusMain');
+const logLine=document.getElementById('logLine');
+const handEl=document.getElementById('hand');
+const burnBtn=document.getElementById('burnBtn');
+let st=null, sel=null, busy=false, marbleEls=[], hlG=null;
+
+function el(tag,attrs,parent){
+  const e=document.createElementNS(SVGNS,tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  if(parent)parent.appendChild(e);
+  return e;
+}
+const angOf=k=>(90+k*360/N)*Math.PI/180;
+function cellPos(k){const a=angOf(k);return[Cx+R*Math.cos(a),Cy+R*Math.sin(a)];}
+function homePos(pi,h){const a=angOf(START[pi]);const r=282-h*38;return[Cx+r*Math.cos(a),Cy+r*Math.sin(a)];}
+function basePos(pi,i){
+  const a=angOf(START[pi]);
+  const bx=Cx+404*Math.cos(a),by=Cy+404*Math.sin(a);
+  const dx=[-16,16,-16,16][i],dy=[-16,-16,16,16][i];
+  return[bx+dx,by+dy];
+}
+function posOfNp(owner,np){return np>=N?homePos(owner,np-N):cellPos(absCell(owner,np));}
+function marblePos(pi,mi){
+  const m=st.players[pi].marbles[mi];
+  if(m.loc==='base')return basePos(pi,mi);
+  if(m.loc==='home')return homePos(pi,m.p-N);
+  return cellPos(absCell(pi,m.p));
+}
+
+function buildBoard(){
+  board.innerHTML='';
+  const defs=el('defs',{},board);
+  const wood=el('radialGradient',{id:'wood',cx:'50%',cy:'42%',r:'75%'},defs);
+  el('stop',{offset:'0%','stop-color':'#8a5a2b'},wood);
+  el('stop',{offset:'70%','stop-color':'#61390f'},wood);
+  el('stop',{offset:'100%','stop-color':'#3f240c'},wood);
+  const felt=el('radialGradient',{id:'felt',cx:'50%',cy:'45%',r:'70%'},defs);
+  el('stop',{offset:'0%','stop-color':'#1f3a30'},felt);
+  el('stop',{offset:'100%','stop-color':'#10241d'},felt);
+  for(let pi=0;pi<4;pi++){
+    const g=el('radialGradient',{id:'grad'+pi,cx:'35%',cy:'30%',r:'80%'},defs);
+    el('stop',{offset:'0%','stop-color':'#ffffff','stop-opacity':'.9'},g);
+    el('stop',{offset:'28%','stop-color':colors[pi]},g);
+    el('stop',{offset:'100%','stop-color':colD[pi]},g);
+  }
+  // board discs
+  el('circle',{cx:Cx,cy:Cy,r:452,fill:'url(#wood)',stroke:'#2b1808','stroke-width':6},board);
+  el('circle',{cx:Cx,cy:Cy,r:441,fill:'none',stroke:'rgba(216,178,92,.45)','stroke-width':1.5},board);
+  el('circle',{cx:Cx,cy:Cy,r:372,fill:'url(#felt)',stroke:'rgba(0,0,0,.4)','stroke-width':3},board);
+  // base slots
+  for(let pi=0;pi<4;pi++){
+    const a=angOf(START[pi]);
+    el('circle',{cx:Cx+404*Math.cos(a),cy:Cy+404*Math.sin(a),r:38,fill:'rgba(0,0,0,.28)',stroke:colors[pi],'stroke-width':2,'stroke-opacity':.7},board);
+    for(let i=0;i<4;i++){
+      const[x,y]=basePos(pi,i);
+      el('circle',{cx:x,cy:y,r:12.5,fill:'rgba(0,0,0,.4)',stroke:'rgba(255,255,255,.12)','stroke-width':1},board);
+    }
+  }
+  // track cells
+  for(let k=0;k<N;k++){
+    const[x,y]=cellPos(k);
+    el('circle',{cx:x,cy:y,r:12.5,fill:'#0d1f19',stroke:'rgba(255,255,255,.16)','stroke-width':1.2},board);
+  }
+  // start cells + home lanes
+  for(let pi=0;pi<4;pi++){
+    const[sx,sy]=cellPos(START[pi]);
+    el('circle',{cx:sx,cy:sy,r:12.5,fill:'#0d1f19',stroke:colors[pi],'stroke-width':3},board);
+    for(let h=0;h<4;h++){
+      const[x,y]=homePos(pi,h);
+      el('circle',{cx:x,cy:y,r:11.5,fill:colors[pi],'fill-opacity':.16,stroke:colors[pi],'stroke-width':1.6,'stroke-opacity':.75},board);
+    }
+    // connector from start toward home lane
+    const a=angOf(START[pi]);
+    el('line',{x1:Cx+316*Math.cos(a),y1:Cy+316*Math.sin(a),x2:Cx+156*Math.cos(a),y2:Cy+156*Math.sin(a),stroke:colors[pi],'stroke-width':2,'stroke-opacity':.22,'stroke-dasharray':'3 6'},board);
+  }
+  // center medallion
+  el('circle',{cx:Cx,cy:Cy,r:118,fill:'rgba(8,12,10,.55)',stroke:'rgba(216,178,92,.5)','stroke-width':1.5},board);
+  const t=el('text',{x:Cx,y:Cy-26,'text-anchor':'middle',fill:'#d8b25c','font-size':26,'letter-spacing':6,'font-family':'Georgia,serif'},board);
+  t.textContent='JACKAROO';
+  const t1=el('text',{id:'medA',x:Cx,y:Cy+14,'text-anchor':'middle',fill:'#9fc3ef','font-size':17},board);
+  const t2=el('text',{id:'medB',x:Cx,y:Cy+44,'text-anchor':'middle',fill:'#efb3a8','font-size':17},board);
+  t1.textContent='';t2.textContent='';
+  // marbles
+  marbleEls=[];
+  for(let pi=0;pi<4;pi++){
+    marbleEls.push([]);
+    for(let mi=0;mi<4;mi++){
+      const g=el('g',{class:'marble'},board);
+      el('circle',{cx:0,cy:0,r:11,fill:'url(#grad'+pi+')',stroke:colD[pi],'stroke-width':1.5},g);
+      marbleEls[pi].push(g);
+    }
+  }
+  hlG=el('g',{id:'hl'},board);
+}
+
+function render(){
+  for(let pi=0;pi<4;pi++)for(let mi=0;mi<4;mi++){
+    const[x,y]=marblePos(pi,mi);
+    marbleEls[pi][mi].setAttribute('transform',`translate(${x},${y})`);
+  }
+  // chips
+  for(let pi=0;pi<4;pi++){
+    const c=document.getElementById('chip'+pi);
+    c.classList.toggle('active',st.turn===pi&&winnerTeam(st)===null);
+    c.querySelector('.cnt').textContent=st.players[pi].hand.length+' cards';
+  }
+  // medallion
+  const homeCount=t=>[0,1,2,3].filter(pi=>TEAM[pi]===t).reduce((s,pi)=>s+st.players[pi].marbles.filter(m=>m.loc==='home').length,0);
+  document.getElementById('medA').textContent=`You & Omar  ${homeCount(0)} / 8`;
+  document.getElementById('medB').textContent=`Rashid & Fahad  ${homeCount(1)} / 8`;
+  renderHand();
+  renderHighlights();
+}
+
+function renderHand(){
+  handEl.innerHTML='';
+  const myTurn=st.turn===0&&!busy&&winnerTeam(st)===null;
+  st.players[0].hand.forEach((card,ci)=>{
+    const d=document.createElement('div');
+    d.className='card'+((card.s==='♥'||card.s==='♦')?' red':'');
+    const playable=myTurn&&genMoves(st,0,card).length>0;
+    if(myTurn&&!playable&&anyPlayable())d.classList.add('dead');
+    if(sel&&sel.ci===ci)d.classList.add('sel');
+    d.innerHTML=`<div class="tl">${card.r}<br>${card.s}</div><div class="big">${card.s}</div>`+(playable?'<div class="pdot"></div>':'');
+    d.onclick=()=>onCardClick(ci);
+    handEl.appendChild(d);
+  });
+  burnBtn.style.display=(sel&&sel.moves.length===0&&!anyPlayable())?'inline-block':'none';
+}
+function anyPlayable(){
+  return st.players[0].hand.some(c=>genMoves(st,0,c).length>0);
+}
+
+function clearHl(){hlG.innerHTML='';}
+function ringAt(x,y,color,onclick,label){
+  const g=el('g',{class:'destG'},hlG);
+  el('circle',{cx:x,cy:y,r:15,fill:'rgba(255,255,255,.08)',stroke:color,'stroke-width':3,class:'pulse'},g);
+  if(label!==undefined&&label!==null){
+    const t=el('text',{x:x,y:y+4.5,'text-anchor':'middle',fill:'#fff','font-size':12,'font-weight':'700','pointer-events':'none'},g);
+    t.textContent=label;
+  }
+  const hit=el('circle',{cx:x,cy:y,r:19,fill:'transparent'},g);
+  hit.style.cursor='pointer';
+  hit.addEventListener('click',onclick);
+  return g;
+}
+const mKey=(pi,mi)=>pi+':'+mi;
+
+function renderHighlights(){
+  clearHl();
+  if(!sel||st.turn!==0||busy)return;
+  const tp=targetOf(st,0);
+  if(sel.stage==='marble'){
+    const keys=new Map();
+    for(const mv of sel.moves){
+      if(mv.type==='move')keys.set(mKey(mv.tp,mv.mi),[mv.tp,mv.mi]);
+      else if(mv.type==='swap')keys.set(mKey(mv.tp,mv.mi),[mv.tp,mv.mi]);
+      else if(mv.type==='fiveOther')keys.set(mKey(mv.opi,mv.omi),[mv.opi,mv.omi]);
+      else if(mv.type==='seven')keys.set(mKey(mv.tp,mv.first.mi),[mv.tp,mv.first.mi]);
+      else if(mv.type==='exit'){
+        const[x,y]=cellPos(START[mv.tp]);
+        ringAt(x,y,'#ffffff',()=>doHumanMove(mv),'out');
+      }
+    }
+    for(const[pi,mi]of keys.values()){
+      const[x,y]=marblePos(pi,mi);
+      ringAt(x,y,colors[pi],()=>{sel.stage='dest';sel.pick=[pi,mi];renderHighlights();});
+    }
+  }
+  else if(sel.stage==='dest'){
+    const[ppi,pmi]=sel.pick;
+    // back ring on picked marble to cancel
+    const[mx,my]=marblePos(ppi,pmi);
+    ringAt(mx,my,'#888',()=>{sel.stage='marble';sel.pick=null;renderHighlights();},'×');
+    const seen=new Set();
+    for(const mv of sel.moves){
+      if(mv.type==='move'&&mv.tp===ppi&&mv.mi===pmi){
+        const[x,y]=posOfNp(mv.tp,mv.np);
+        ringAt(x,y,colors[ppi],()=>doHumanMove(mv),mv.steps===-4?'-4':mv.steps);
+      }else if(mv.type==='fiveOther'&&mv.opi===ppi&&mv.omi===pmi){
+        const[x,y]=posOfNp(mv.opi,mv.np);
+        ringAt(x,y,colors[ppi],()=>doHumanMove(mv),'5');
+      }else if(mv.type==='swap'&&mv.tp===ppi&&mv.mi===pmi){
+        const[x,y]=marblePos(mv.opi,mv.omi);
+        ringAt(x,y,'#ffffff',()=>doHumanMove(mv),'⇄');
+      }else if(mv.type==='seven'&&mv.tp===ppi&&mv.first.mi===pmi){
+        const key='s'+mv.first.steps;
+        if(seen.has(key))continue;
+        seen.add(key);
+        const[x,y]=posOfNp(mv.tp,mv.first.np);
+        const s=mv.first.steps;
+        ringAt(x,y,colors[ppi],()=>{sel.stage='seven2';sel.sevenS=s;renderHighlights();},s);
+      }
+    }
+  }
+  else if(sel.stage==='seven2'){
+    const[ppi,pmi]=sel.pick;
+    // cancel ring at first-move destination
+    const cand=sel.moves.filter(mv=>mv.type==='seven'&&mv.first.mi===pmi&&mv.first.steps===sel.sevenS);
+    if(cand.length){
+      const[cx2,cy2]=posOfNp(ppi,cand[0].first.np);
+      ringAt(cx2,cy2,'#888',()=>{sel.stage='dest';sel.sevenS=null;renderHighlights();},'×');
+    }
+    for(const mv of cand){
+      const[x,y]=posOfNp(mv.tp,mv.second.np);
+      ringAt(x,y,colors[ppi],()=>doHumanMove(mv),mv.second.steps);
+    }
+  }
+}
+
+function onCardClick(ci){
+  if(st.turn!==0||busy||winnerTeam(st)!==null)return;
+  if(sel&&sel.ci===ci){sel=null;render();return;}
+  const card=st.players[0].hand[ci];
+  const moves=genMoves(st,0,card);
+  sel={ci,moves,stage:'marble',pick:null,sevenS:null};
+  SFX.tick();
+  if(moves.length===0){
+    statusMain.textContent=anyPlayable()
+      ?`No moves for the ${card.r} — you must play a card that can move`
+      :'No card can move — discard one';
+  }else{
+    statusMain.textContent=card.r==='J'?'Pick your marble, then the marble to swap with'
+      :card.r==='7'?'Pick a marble, then how far (split allowed)'
+      :'Pick a marble, then its destination';
+  }
+  render();
+}
+burnBtn.onclick=()=>{
+  if(!sel||st.turn!==0||busy)return;
+  const card=st.players[0].hand[sel.ci];
+  burnCard(st,0,sel.ci);
+  sel=null;
+  SFX.burn();
+  log(`You discarded the ${card.r}${card.s}`);
+  finishTurn();
+};
+
+function describe(pi,card,mv){
+  const who=pi===0?'You':names[pi];
+  const cn=card.r+card.s;
+  const owner=t=>t===0?(pi===0?'your':"your"):names[t]+"'s";
+  let txt='';
+  const killTxt=k=>k?` · sent ${k.pi===0?'your':names[k.pi]+"'s"} marble back to base!`:'';
+  switch(mv.type){
+    case 'exit':txt=`${who} played ${cn} — marble out!${killTxt(mv.kill)}`;break;
+    case 'move':{
+      const forPartner=mv.tp!==pi?` (moved ${names[mv.tp]}'s marble)`:'';
+      if(mv.np>=N)txt=`${who} played ${cn} — a marble reached home!${forPartner}`;
+      else if(mv.steps===-4)txt=`${who} played ${cn} — moved back 4${forPartner}${killTxt(mv.kill)}`;
+      else txt=`${who} played ${cn} — moved ${mv.steps}${forPartner}${killTxt(mv.kill)}`;
+      break;
+    }
+    case 'fiveOther':txt=`${who} played ${cn} — pushed ${owner(mv.opi)} marble 5 forward${killTxt(mv.kill)}`;break;
+    case 'swap':txt=`${who} played ${cn} — swapped marbles with ${names[mv.opi]}`;break;
+    case 'seven':{
+      const homeTxt=(mv.first.np>=N||mv.second.np>=N)?' · reached home!':'';
+      txt=`${who} played ${cn} — split it ${mv.first.steps}+${mv.second.steps}${killTxt(mv.first.kill)}${killTxt(mv.second.kill)}${homeTxt}`;
+      break;
+    }
+  }
+  return txt;
+}
+function log(t){logLine.textContent=t;}
+
+function doHumanMove(mv){
+  if(st.turn!==0||busy)return;
+  const card=st.players[0].hand[sel.ci];
+  const desc=describe(0,card,mv);
+  playCard(st,0,sel.ci,mv);
+  sel=null;
+  sfxForMove(mv);
+  log(desc);
+  finishTurn();
+}
+function finishTurn(){
+  render();
+  const w=winnerTeam(st);
+  if(w!==null){showWin(w);return;}
+  advanceTurn(st);
+  render();
+  aiLoop();
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function aiLoop(){
+  busy=true;
+  while(winnerTeam(st)===null&&st.turn!==0){
+    const pi=st.turn;
+    statusMain.textContent=`${names[pi]} is thinking…`;
+    render();
+    await sleep(850);
+    const ch=chooseAI(st,pi);
+    if(ch.burn!==undefined){
+      const c=st.players[pi].hand[ch.burn];
+      burnCard(st,pi,ch.burn);
+      SFX.burn();
+      log(`${names[pi]} discarded the ${c.r}${c.s}`);
+    }else{
+      const card=st.players[pi].hand[ch.ci];
+      const desc=describe(pi,card,ch.mv);
+      playCard(st,pi,ch.ci,ch.mv);
+      sfxForMove(ch.mv);
+      log(desc);
+    }
+    render();
+    await sleep(650);
+    if(winnerTeam(st)!==null)break;
+    advanceTurn(st);
+    render();
+  }
+  busy=false;
+  const w=winnerTeam(st);
+  if(w!==null){showWin(w);return;}
+  SFX.turn();
+  statusMain.textContent='Your turn — pick a card';
+  render();
+}
+function showWin(t){
+  render();
+  statusMain.textContent='Game over';
+  const win=document.getElementById('winModal');
+  const txt=document.getElementById('winText');
+  const sub=document.getElementById('winSub');
+  if(t===0){txt.textContent='🏆 You & Omar win!';txt.style.color='#7cc0ff';sub.textContent='All eight blue and green marbles are home.';SFX.win();}
+  else{txt.textContent='Rashid & Fahad win';txt.style.color='#f0a4a4';sub.textContent='Better luck next round — deal again?';SFX.lose();}
+  win.hidden=false;
+}
+function startGame(){
+  st=newGame();
+  sel=null;busy=false;
+  document.getElementById('winModal').hidden=true;
+  log('New game — '+(st.turn===0?'you start!':names[st.turn]+' starts'));
+  render();
+  if(st.turn!==0)aiLoop();
+  else statusMain.textContent='Your turn — pick a card';
+}
+document.getElementById('newBtn').onclick=startGame;
+document.getElementById('againBtn').onclick=startGame;
+document.getElementById('rulesBtn').onclick=()=>document.getElementById('rulesModal').hidden=false;
+document.getElementById('sndBtn').onclick=e=>{
+  SFX.setOn(!SFX.isOn());
+  e.target.textContent=SFX.isOn()?'🔊':'🔇';
+  if(SFX.isOn())SFX.tick();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;if(st)render();}});
+buildBoard();
+startGame();
+</script>
+</body>
+</html>
